@@ -11,7 +11,7 @@ use abort_mod, only: abort
 
 implicit none (type, external)
 
-integer(kind=int32) :: ncells = 30000 ! Number of cells in problem
+integer(kind=int32) :: ncells = 300 ! Number of cells in problem
 real(kind=real64) :: L = 1.0_real64   ! Length of domain
 real(kind=real64) :: x0 = 0.5_real64  ! Position of interface/membrane
 real(kind=real64) :: gamma = 1.4_real64 ! EoS parameter, ratio of specific heats
@@ -88,6 +88,8 @@ if (image == 1) then
     write(*,'("    |  |¯¯¯|  |               \/     \/     \/                \/          \/  ")')
     write(*,'("    |  |   |  |____   ")')
     write(*,'("    \_/     \______)  ")')
+
+    write(*,'("Coarray images: ",i0)') images
 
     ! Read the input once and broadcast the validated configuration.
     if (command_argument_count() > 0) then

@@ -19,7 +19,9 @@ character(len=256) :: io_message
 real(kind=real64) :: x, ein
 real(kind=real64) :: rho(size(density)), p(size(pressure)), u(size(velocity)), total_energy(size(energy))
 
-open(newunit=unitnum, file='output.f001.dat', status='replace', action='write', iostat=status, iomsg=io_message)
+open(newunit=unitnum, file='output.f001.csv', status='replace', action='write', iostat=status, iomsg=io_message)
+if (status /= 0) call abort(trim(io_message))
+write(unitnum, '(a)', iostat=status, iomsg=io_message) 'cell,x,density,pressure,velocity,internal_energy'
 if (status /= 0) call abort(trim(io_message))
 
 offset = 0
@@ -33,7 +35,8 @@ do image = 1, num_images()
         global_cell = offset + i
         x = (global_cell - 0.5) * dx
         ein = total_energy(i)/rho(i) - 0.5*u(i)*u(i)
-        write(unitnum, *, iostat=status, iomsg=io_message) global_cell, x, rho(i), p(i), u(i), ein
+        write(unitnum, '(i0,5(",",es24.16e3))', iostat=status, iomsg=io_message) &
+            global_cell, x, rho(i), p(i), u(i), ein
         if (status /= 0) call abort(trim(io_message))
     end do
     offset = offset + cells

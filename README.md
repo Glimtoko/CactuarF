@@ -91,7 +91,7 @@ runtime's launcher.
 
 The mesh needs at least one cell per image. If the cell count does not divide
 evenly, the first images each receive one extra cell. Image 1 reads the input,
-prints progress, and writes one `output.f001.dat` file in global cell order.
+prints progress, and writes one `output.f001.csv` file in global cell order.
 
 ## Input Deck Format
 

@@ -1,0 +1,9 @@
+&input
+    ncells = 300,
+    L = 1.0,
+    x0 = 0.5,
+    gamma = 1.4,
+    dtmax = 0.1,
+    solver = 5,
+    CFL = 0.6
+/

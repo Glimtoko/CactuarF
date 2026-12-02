@@ -10,4 +10,5 @@ set(MY_SRC   abort.f95
              text_output.f95
              CACHE INTERNAL "")
 add_executable(cactuarf "${MY_SRC}")
+# This is MPI
 target_link_libraries(cactuarf MPI::MPI_Fortran)

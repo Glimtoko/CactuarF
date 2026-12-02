@@ -1,49 +1,45 @@
 module text_output
-use iso_fortran_env, only: int32, real64
+use iso_fortran_env, only: real64
+use abort_mod, only: abort
 implicit none (type, external)
 private
 public :: do_text_output
+
 contains
 
-subroutine do_text_output(x, density, pressure, velocity, energy)
-! Inputs
-! Note, we include the allocatable specifier here as it ensures Fortran
-! passes the actual array bounds, rather than assuming 1:size
-real(kind=real64), dimension(:), allocatable, intent(in) :: x
-real(kind=real64), dimension(:), allocatable, intent(in) :: density
-real(kind=real64), dimension(:), allocatable, intent(in) :: pressure
-real(kind=real64), dimension(:), allocatable, intent(in) :: velocity
-real(kind=real64), dimension(:), allocatable, intent(in) :: energy
+! Called by image 1 while the other images keep their mesh data available.
+subroutine do_text_output(dx, local_cells, density, pressure, velocity, energy)
+real(kind=real64), intent(in) :: dx
+integer, intent(in) :: local_cells[*]
+real(kind=real64), allocatable, intent(in) :: density(:)[:], pressure(:)[:], velocity(:)[:], energy(:)[:]
 
-! Local variables
-integer(kind=int32) :: L, R                     ! Bounds of main data
-integer(kind=int32) :: i                        ! Loop
-real(kind=real64) :: ein                        ! Internal energy
+integer :: image, cells, offset, i, global_cell
+integer :: unitnum, status
+character(len=256) :: io_message
+real(kind=real64) :: x, ein
+real(kind=real64) :: rho(size(density)), p(size(pressure)), u(size(velocity)), total_energy(size(energy))
 
-integer(kind=int32), save :: filenumber = 1     ! File number
-character(len=40) :: filename_stub              ! Base of file name
-character(len=4) :: filenumber_str              ! File number as string (fXXX)
-character(len=4), parameter :: ext = ".dat"     ! Output file extension
-integer(kind=int32) :: unitnum                  ! Output file unit
+open(newunit=unitnum, file='output.f001.dat', status='replace', action='write', iostat=status, iomsg=io_message)
+if (status /= 0) call abort(trim(io_message))
 
-! Array bounds
-L = lbound(density, 1) + 1
-R = ubound(density, 1) - 1
-
-! File name stub
-filename_stub = "output."
-
-! Generate the file number string
-write(filenumber_str,'("f",I3.3)') filenumber
-
-open(newunit=unitnum, file=trim(filename_stub)//filenumber_str//ext)
-do i = L, R
-    ein  = energy(i)/density(i) - 0.5*velocity(i)*velocity(i)
-    write(unitnum,*) i, x(i), density(i), pressure(i), velocity(i), ein
+offset = 0
+do image = 1, num_images()
+    cells = local_cells[image]
+    rho(1:cells) = density(1:cells)[image]
+    p(1:cells) = pressure(1:cells)[image]
+    u(1:cells) = velocity(1:cells)[image]
+    total_energy(1:cells) = energy(1:cells)[image]
+    do i = 1, cells
+        global_cell = offset + i
+        x = (global_cell - 0.5) * dx
+        ein = total_energy(i)/rho(i) - 0.5*u(i)*u(i)
+        write(unitnum, *, iostat=status, iomsg=io_message) global_cell, x, rho(i), p(i), u(i), ein
+        if (status /= 0) call abort(trim(io_message))
+    end do
+    offset = offset + cells
 end do
-close(unit=unitnum)
-
+close(unitnum, iostat=status, iomsg=io_message)
+if (status /= 0) call abort(trim(io_message))
 end subroutine do_text_output
-
 
 end module text_output

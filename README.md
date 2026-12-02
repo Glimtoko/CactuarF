@@ -70,6 +70,29 @@ $$\mathbf{U}(Rb) = \mathbf{U}(R)$$
 These boundary cells are used to determine the left-hand and right-hand fluxes on cells L and R respectively.
 
 # 2. The CactuarF code
+## Build and run
+
+```sh
+cmake -S . -B build -DCMAKE_Fortran_COMPILER=gfortran
+cmake --build build
+./build/src/cactuarf example/example.in
+```
+
+With GNU Fortran's shared-memory coarray runtime, set the image count at launch:
+
+```sh
+GFORTRAN_NUM_IMAGES=4 ./build/src/cactuarf example/example.in
+```
+
+CMake uses GNU Fortran's bundled shared-memory runtime when available and otherwise
+builds for a single image. To use a different compatible GNU Fortran coarray
+runtime, configure with `-DCACTUAR_COARRAY_LIBRARY=/path/to/library` and use that
+runtime's launcher.
+
+The mesh needs at least one cell per image. If the cell count does not divide
+evenly, the first images each receive one extra cell. Image 1 reads the input,
+prints progress, and writes one `output.f001.dat` file in global cell order.
+
 ## Input Deck Format
 
 ```

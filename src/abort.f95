@@ -1,4 +1,5 @@
 module abort_mod
+use iso_fortran_env, only: error_unit
 implicit none (type, external)
 
 private
@@ -9,10 +10,11 @@ contains
 subroutine abort(reason)
 character(len=*), intent(in) :: reason
 
-write(*,'("CactuarF has encountered an abort condition:")')
-write(*,'(a)') reason
+write(error_unit,'("CactuarF has encountered an abort condition:")')
+write(error_unit,'(a)') reason
 
-error stop 1
+flush(error_unit)
+error stop 1, quiet=.true.
 
 end subroutine abort
 

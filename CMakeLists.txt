@@ -9,7 +9,5 @@ enable_language(Fortran)
 set(FVERSION "-std=f2018")
 set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} ${FVERSION}")
 
-find_package(PFUNIT CONFIG)
-
 # Source code
 add_subdirectory(src)

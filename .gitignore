@@ -34,6 +34,7 @@ cactuarf
 
 # Other stuff
 *.dat
+output.f001.csv
 
 # Build location
 build

@@ -5,7 +5,7 @@ implicit none
 
 contains
 
-subroutine get_flux_from_sample( &
+pure subroutine get_flux_from_sample( &
     uL, rhoL, PL, &
     uR, rhoR, PR, &
     gamma, model, &

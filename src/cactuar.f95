@@ -1,4 +1,5 @@
 program cactuarF
+!$ use omp_lib, only: omp_get_num_threads
 use iso_fortran_env, only: int32, int64, real64
 use riemann, only: & 
     solve, riemann_iterative, riemann_PVRS1, &
@@ -21,6 +22,7 @@ real(kind=real64) :: CFL = 0.6_real64 ! CFL parameter (0 < CFL <= 1.0)
 character(len=40) :: input_file
 
 integer(kind=int32) :: control
+integer :: thread_count
 
 ! Mesh data
 real(kind=real64), dimension(:), allocatable :: x   ! Mesh coordinates
@@ -41,12 +43,12 @@ real(kind=real64), dimension(:), allocatable :: energy_f
 
 ! Other lengths etc.
 real(kind=real64) :: dx     ! Cell size
-real(kind=real64) :: ein    ! Internal energy for energy calculation
-integer(kind=int32) :: i    ! General loop parameters
+integer(kind=int32), parameter :: block_size = 256
+integer(kind=int32) :: i, first, last, bad_cell
 
 ! Used in main loop
 real(kind=real64) :: t      ! Current time
-real(kind=real64) :: a      ! Sound speed
+real(kind=real64) :: wave_speed(block_size)
 real(kind=real64) :: S      ! Characteristic wave speed
 real(kind=real64) :: dt     ! Timestep from CFL condition
 real(kind=real64) :: dtdx   ! dt/dx, used in Godunov update
@@ -64,7 +66,6 @@ integer(kind=int32) :: fnum     ! File number
 real(kind=real64) :: rhoL, uL, PL       ! Left hand state
 real(kind=real64) :: rhoR, uR, PR       ! Right hand state
 real(kind=real64) :: t_end              ! End time
-real(kind=real64) :: xupper             ! Cell boundary. Used in setup
 
 procedure(riemann_API), pointer :: model
 
@@ -81,6 +82,14 @@ write(*,'("    /¯¯¯      |   \/   \______  (____  /\___  >__| |____/(____  /_
 write(*,'("    |  |¯¯¯|  |               \/     \/     \/                \/          \/  ")')
 write(*,'("    |  |   |  |____   ")')
 write(*,'("    \_/     \______)  ")')
+
+thread_count = 1
+!$omp parallel
+!$omp single
+!$ thread_count = omp_get_num_threads()
+!$omp end single
+!$omp end parallel
+write(*,'("Threads: ",i0)') thread_count
 
 ! Read input file
 call get_command_argument(number=1, value=input_file, status=status)
@@ -155,29 +164,41 @@ t_end = 0.25
 dx = L/ncells
 write(*,'(/"Total number of cells = ",i6," => cell size = ",f13.9,"cm")') ncells, dx
 
-! Set coordinates
-do i = 1, ncells+1
-    x(i) = (i-0.5) * dx
+! OpenMP distributes mesh blocks; DO CONCURRENT describes the independent
+! cell iterations within each block.
+!$omp parallel do schedule(static) private(last)
+do first = 1, ncells+1, block_size
+    last = min(first + block_size - 1, ncells+1)
+    do concurrent (i = first:last)
+        x(i) = (i-0.5) * dx
+    end do
 end do
 
 ! Set initial density and pressure fields
-do i = 1, ncells
-    xupper = x(i) + dx/2.0
-    if (xupper <= x0) then
-        density(i) = rhoL
-        momentum(i) = rhoL*uL
-        pressure(i) = PL
-        velocity(i) = uL
-    else
-        density(i) = rhoR
-        momentum(i) = rhoR*uR
-        pressure(i) = PR
-        velocity(i) = uR
-    end if
-    ein = pressure(i)/((gamma - 1.0)*density(i))
-    energy(i) = density(i)*(0.5*velocity(i)*velocity(i) + ein)
-end do
+!$omp parallel do schedule(static) private(last)
+do first = 1, ncells, block_size
+    last = min(first + block_size - 1, ncells)
+    do concurrent (i = first:last)
+        block
+            real(kind=real64) :: xupper, ein
 
+            xupper = x(i) + dx/2.0
+            if (xupper <= x0) then
+                density(i) = rhoL
+                momentum(i) = rhoL*uL
+                pressure(i) = PL
+                velocity(i) = uL
+            else
+                density(i) = rhoR
+                momentum(i) = rhoR*uR
+                pressure(i) = PR
+                velocity(i) = uR
+            end if
+            ein = pressure(i)/((gamma - 1.0)*density(i))
+            energy(i) = density(i)*(0.5*velocity(i)*velocity(i) + ein)
+        end block
+    end do
+end do
 
 ! Set boundary cells - transmissive
 print *, "LEFT BOUNDARY"
@@ -200,9 +221,13 @@ call system_clock(time1, clock_rate)
 do while (.true.)
     step = step + 1
     S = 0.0
-    do i = 1, ncells+1
-        a = sqrt((gamma*pressure(i))/density(i))
-        S = max(S, a + velocity(i))
+    !$omp parallel do schedule(static) private(last, wave_speed) reduction(max:S)
+    do first = 1, ncells+1, block_size
+        last = min(first + block_size - 1, ncells+1)
+        do concurrent (i = first:last)
+            wave_speed(i-first+1) = sqrt((gamma*pressure(i))/density(i)) + velocity(i)
+        end do
+        S = max(S, maxval(wave_speed(1:last-first+1)))
     end do
 
     dt = min(dtmax, cfl*dx/S)
@@ -214,36 +239,45 @@ do while (.true.)
     write(*,'("Step: ",i6,", t:",es13.6,", dt:",es13.6)') step, t, dt
 
     ! Get fluxes - need to include right-hand boundary cell
-    do i = 1, ncells+1
-        call get_flux_from_sample( &
-            velocity(i-1), density(i-1), pressure(i-1), &
-            velocity(i), density(i), pressure(i), gamma, model, &
-            density_f(i), momentum_f(i), energy_f(i) &
-        )
+    !$omp parallel do schedule(static) private(last)
+    do first = 1, ncells+1, block_size
+        last = min(first + block_size - 1, ncells+1)
+        do concurrent (i = first:last)
+            call get_flux_from_sample( &
+                velocity(i-1), density(i-1), pressure(i-1), &
+                velocity(i), density(i), pressure(i), gamma, model, &
+                density_f(i), momentum_f(i), energy_f(i) &
+            )
+        end do
     end do
 
     dtdx = dt/dx
 
     ! Perform Godunov update
-    do i = 1, ncells
-        ! Conservative update
-        density(i) = density(i) + dtdx*(density_f(i) - density_f(i+1))
-        momentum(i) = momentum(i) + dtdx*(momentum_f(i) - momentum_f(i+1))
-        energy(i) = energy(i) + dtdx*(energy_f(i) - energy_f(i+1))
+    !$omp parallel do schedule(static) private(last)
+    do first = 1, ncells, block_size
+        last = min(first + block_size - 1, ncells)
+        do concurrent (i = first:last)
+            ! Conservative update
+            density(i) = density(i) + dtdx*(density_f(i) - density_f(i+1))
+            momentum(i) = momentum(i) + dtdx*(momentum_f(i) - momentum_f(i+1))
+            energy(i) = energy(i) + dtdx*(energy_f(i) - energy_f(i+1))
 
-        ! Primitive update
-        pressure(i) = (gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
-        velocity(i) = momentum(i)/density(i)
-
-        if (pressure(i) < 0.0) then
-            write(*,'("Negative pressure in cell ",i5)') i
-            write(*,'("Pressure = ",f7.3)') pressure(i)
-            write(*,'("Energy = ",f7.3)') energy(i)
-            write(*,'("Density = ",f7.3)') density(i)
-            write(*,'("Velocity = ",f7.3)') velocity(i)
-            stop
-        end if
+            ! Primitive update
+            pressure(i) = (gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
+            velocity(i) = momentum(i)/density(i)
+        end do
     end do
+
+    bad_cell = findloc(pressure(1:ncells) < 0.0, .true., dim=1)
+    if (bad_cell /= 0) then
+        write(*,'("Negative pressure in cell ",i5)') bad_cell
+        write(*,'("Pressure = ",f7.3)') pressure(bad_cell)
+        write(*,'("Energy = ",f7.3)') energy(bad_cell)
+        write(*,'("Density = ",f7.3)') density(bad_cell)
+        write(*,'("Velocity = ",f7.3)') velocity(bad_cell)
+        stop
+    end if
 
     if (t > t_end) exit
     t = t + dt

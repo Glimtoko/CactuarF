@@ -8,7 +8,7 @@ public :: riemann_API
 
 ! API for all riemann solver functions
 interface
-    subroutine riemann_API( &
+    pure subroutine riemann_API( &
         uL, rhoL, PL, uR, rhoR, PR, gamma, &
         Pstar, ustar, rhoLstar, rhoRstar, exact &
     )

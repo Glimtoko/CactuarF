@@ -6,7 +6,7 @@ private
 
 contains
 
-real(kind=real64) function SL_shock(P, PL, rhoL, uL, gamma)
+pure real(kind=real64) function SL_shock(P, PL, rhoL, uL, gamma)
 ! Calculates wave speed of a left-travelling shock. Here the notation "k"
 ! can stand for either L (left) or R (right).
 
@@ -27,7 +27,7 @@ end function SL_shock
 
 
 
-real(kind=real64) function SR_shock(P, PR, rhoR, uR, gamma)
+pure real(kind=real64) function SR_shock(P, PR, rhoR, uR, gamma)
 ! Calculates wave speed of a right-travelling shock.
 
 ! Input
@@ -47,7 +47,7 @@ end function SR_shock
 
 
 
-real(kind=real64) function rhostar_shock(P, Pk, rhok, gamma)
+pure real(kind=real64) function rhostar_shock(P, Pk, rhok, gamma)
 ! Returns density inside the star region for a shock. Here the notation "k"
 ! can stand for either L (left) or R (right).
 
@@ -67,7 +67,7 @@ end function rhostar_shock
 
 
 
-real(kind=real64) function rhostar_rarefaction(P, Pk, rhok, gamma)
+pure real(kind=real64) function rhostar_rarefaction(P, Pk, rhok, gamma)
 ! Returns density inside the star region for a rarefaction. Here the notation
 ! "k" can stand for either L (left) or R (right).
 
@@ -82,7 +82,7 @@ end function rhostar_rarefaction
 
 
 
-subroutine rhoLfan_rarefaction(P, PL, rhoL, uL, gamma, S, rho_out, P_out, u_out)
+pure subroutine rhoLfan_rarefaction(P, PL, rhoL, uL, gamma, S, rho_out, P_out, u_out)
 ! Returns the state inside the fan region for a left rarefaction.
 
 ! Input
@@ -113,7 +113,7 @@ end subroutine rhoLfan_rarefaction
 
 
 
-subroutine rhoRfan_rarefaction(P, PR, rhoR, uR, gamma, S, rho_out, P_out, u_out)
+pure subroutine rhoRfan_rarefaction(P, PR, rhoR, uR, gamma, S, rho_out, P_out, u_out)
 ! Returns the state inside the fan region for a right rarefaction.
 
 ! Input
@@ -144,7 +144,7 @@ P_out = PR * (2.0/(gamma + 1.0) - &
 end subroutine rhoRfan_rarefaction
 
 
-subroutine sample( &
+pure subroutine sample( &
     Pstar, ustar, rhoLstar, rhoRstar, &
     uL, rhoL, PL, &
     uR, rhoR, PR, &

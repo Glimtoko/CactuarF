@@ -70,6 +70,12 @@ $$\mathbf{U}(Rb) = \mathbf{U}(R)$$
 These boundary cells are used to determine the left-hand and right-hand fluxes on cells L and R respectively.
 
 # 2. The CactuarF code
+## Threading
+
+CMake enables OpenMP when the Fortran compiler supports it. Set
+`OMP_NUM_THREADS` to choose the thread count, for example
+`OMP_NUM_THREADS=4 ./build/src/cactuarf example/example.in`.
+
 ## Input Deck Format
 
 ```

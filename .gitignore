@@ -34,6 +34,7 @@ cactuarf
 
 # Other stuff
 *.dat
+*.log
 
 # Build location
 build

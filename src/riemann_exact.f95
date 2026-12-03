@@ -27,7 +27,7 @@ integer(kind=int32), parameter :: MAXITER = 1000
 contains
 ! N.b. in all function and argument names, "k" refers to either the left or
 ! right side of the Riemann problem.
-real(kind=real64) function fk(P, Pk, rhok, gamma)
+pure real(kind=real64) function fk(P, Pk, rhok, gamma)
 ! Function to calculate f. Calls the appropriate sub-function from fk_shock
 ! and fk_rarefaction (below).
 
@@ -45,7 +45,7 @@ end if
 end function fk
 
 
-real(kind=real64) function fk_shock(P, Pk, rhok, gamma)
+pure real(kind=real64) function fk_shock(P, Pk, rhok, gamma)
 ! Function to calculate f for a shock
 
 ! Input data
@@ -64,7 +64,7 @@ fK_shock = (P - Pk) * sqrt(Ak/(P + Bk))
 end function fk_shock
 
 
-real(kind=real64) function fk_rarefaction(P, Pk, rhok, gamma)
+pure real(kind=real64) function fk_rarefaction(P, Pk, rhok, gamma)
 ! Function to calculate f for a rarefaction
 
 ! Input data
@@ -83,7 +83,7 @@ fk_rarefaction = (2.0*ak)/(gamma - 1.0) * ((P/Pk)**f - 1.0)
 end function fk_rarefaction
 
 
-real(kind=real64) function fdashk(P, Pk, rhok, gamma)
+pure real(kind=real64) function fdashk(P, Pk, rhok, gamma)
 ! Function to calculate f'. Calls the appropriate sub-function from fdashk_shock
 ! and fdashk_rarefaction (below).
 
@@ -101,7 +101,7 @@ end if
 end function fdashk
 
 
-real(kind=real64) function fdashk_shock(P, Pk, rhok, gamma)
+pure real(kind=real64) function fdashk_shock(P, Pk, rhok, gamma)
 ! Function to calculate f' for a shock
 
 ! Input data
@@ -120,7 +120,7 @@ fdashk_shock = sqrt(Ak/(P + Bk)) * (1.0 - (P - Pk)/(2.0*(Bk + P)))
 end function fdashk_shock
 
 
-real(kind=real64) function fdashk_rarefaction(P, Pk, rhok, gamma)
+pure real(kind=real64) function fdashk_rarefaction(P, Pk, rhok, gamma)
 ! Function to calculate f' for a rarefaction
 
 ! Input data
@@ -140,7 +140,7 @@ end function fdashk_rarefaction
 
 
 
-real(kind=real64) function get_P_estimate(P0, PL, rhoL, uL, PR, rhoR, uR, gamma)
+pure real(kind=real64) function get_P_estimate(P0, PL, rhoL, uL, PR, rhoR, uR, gamma)
 ! Calculates an updated estimate for pressure in the star region
 
 ! Input data
@@ -167,7 +167,7 @@ get_P_estimate = P0 - (f/fdash)
 end function get_P_estimate
 
 
-real(kind=real64) function get_pressure_change(Pnew, Pold)
+pure real(kind=real64) function get_pressure_change(Pnew, Pold)
 ! Calculates the relative pressure change for this iteration
 real(kind=real64), intent(in) :: Pnew   ! Current pressure guess
 real(kind=real64), intent(in) :: Pold   ! Previous pressure guess
@@ -177,7 +177,7 @@ get_pressure_change = abs(Pnew - Pold)/(0.5*(Pnew + Pold))
 end function get_pressure_change
 
 
-subroutine riemann_iterative( &
+pure subroutine riemann_iterative( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, &
     Pstar, ustar, rhoLstar, rhoRstar, exact &
 )
@@ -207,6 +207,7 @@ aR = sqrt((gamma*PR)/rhoR)
 Pold = 0.5*(PL + PR) - 0.125*(uR - uL)*(rhoR + rhoL)*(aL + aR)
 
 ! Iterate to a solution (or until we get bored)
+iteration = 0
 do
     iteration = iteration + 1
     Pnew = get_P_estimate(Pold, PL, rhoL, uL, PR, rhoR, uR, gamma)

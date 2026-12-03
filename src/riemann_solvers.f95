@@ -6,7 +6,7 @@ implicit none
 ! of these routines will be subroutines, not functions
 
 contains
-subroutine riemann_PVRS1( &
+pure subroutine riemann_PVRS1( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, &
     Pstar, ustar, rhoLstar, rhoRstar, exact &
 )
@@ -41,7 +41,7 @@ rhoRstar = rhoR + (ustar - uR)*(rho_bar/a_bar)
 end subroutine riemann_PVRS1
 
 
-subroutine riemann_PVRS2( &
+pure subroutine riemann_PVRS2( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, &
     Pstar, ustar, rhoLstar, rhoRstar, exact &
 )
@@ -79,7 +79,7 @@ rhoRstar = rhoR + (Pstar - PR)/(aR**2)
 end subroutine riemann_PVRS2
 
 
-subroutine riemann_TRRS( &
+pure subroutine riemann_TRRS( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, &
     Pstar, ustar, rhoLstar, rhoRstar, exact &
 )
@@ -121,7 +121,7 @@ rhoRstar = rhoR*(Pstar/PR)**(1/gamma)
 end subroutine riemann_TRRS
 
 
-subroutine riemann_TSRS( &
+pure subroutine riemann_TSRS( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, &
     Pstar, ustar, rhoLstar, rhoRstar, exact &
 )

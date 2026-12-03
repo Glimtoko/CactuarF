@@ -11,7 +11,7 @@ implicit none
 
 contains
 
-subroutine solve( &
+pure subroutine solve( &
     uL, rhoL, PL, uR, rhoR, PR, gamma, model, &
     rho, P, u, E &
 )

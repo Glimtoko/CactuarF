@@ -22,7 +22,7 @@ character(len=:), allocatable :: input_file
 character(len=256) :: io_message
 integer :: input_length
 
-integer(kind=int32) :: control
+integer(kind=int32) :: control = 60
 
 ! Mesh data
 integer :: image, images, cells_per_image, extra_cells, cell_offset
@@ -95,13 +95,17 @@ if (image == 1) then
     if (command_argument_count() > 0) then
         call get_command_argument(1, length=input_length, status=status)
         if (status /= 0) call abort("Cannot determine input filename")
+
         allocate(character(len=input_length) :: input_file)
         call get_command_argument(1, value=input_file, status=status)
         if (status /= 0) call abort("Cannot read input filename")
-        open(newunit=control, file=input_file, status='old', action='read', iostat=status, iomsg=io_message)
+
+        open(unit=control, file=input_file, status='old', action='read', iostat=status, iomsg=io_message)
         if (status /= 0) call abort(trim(io_message))
+
         read(control, nml=input, iostat=status, iomsg=io_message)
         if (status /= 0) call abort(trim(io_message))
+        
         close(control)
     else
         write(*,'("Using default setup")')

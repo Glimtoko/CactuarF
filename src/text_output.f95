@@ -14,12 +14,12 @@ integer, intent(in) :: local_cells[*]
 real(kind=real64), allocatable, intent(in) :: density(:)[:], pressure(:)[:], velocity(:)[:], energy(:)[:]
 
 integer :: image, cells, offset, i, global_cell
-integer :: unitnum, status
+integer :: unitnum=70, status
 character(len=256) :: io_message
 real(kind=real64) :: x, ein
 real(kind=real64) :: rho(size(density)), p(size(pressure)), u(size(velocity)), total_energy(size(energy))
 
-open(newunit=unitnum, file='output.f001.csv', status='replace', action='write', iostat=status, iomsg=io_message)
+open(unit=unitnum, file='output.f001.csv', status='replace', action='write', iostat=status, iomsg=io_message)
 if (status /= 0) call abort(trim(io_message))
 write(unitnum, '(a)', iostat=status, iomsg=io_message) 'cell,x,density,pressure,velocity,internal_energy'
 if (status /= 0) call abort(trim(io_message))

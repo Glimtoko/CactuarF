@@ -1,0 +1,23 @@
+# The local development build supports OPEN(NEWUNIT=...).
+LOCAL_LFORTRAN := $(wildcard ../../builds/lfortran/build/llvm11/src/bin/lfortran)
+LFORTRAN ?= $(if $(LOCAL_LFORTRAN),$(LOCAL_LFORTRAN),lfortran)
+FFLAGS ?= --openmp --openmp-lib-dir=/Users/nickmacey/Coding/builds/lfortran/.pixi/envs/llvm11/lib
+
+SOURCES := abort riemann_api riemann_sampler riemann_exact riemann_solvers \
+           riemann flux text_output cactuar
+STAGED_SOURCES := $(addprefix build/,$(addsuffix .f90,$(SOURCES)))
+
+.PHONY: all clean
+all: cactuarf
+
+.DELETE_ON_ERROR:
+cactuarf: $(STAGED_SOURCES) Makefile
+	$(LFORTRAN) --backend=llvm $(FFLAGS) -Jbuild -Ibuild -o $@ $(STAGED_SOURCES) $(LDFLAGS) $(LDLIBS)
+
+# The LFortran driver recognizes .f90 as free-form source.
+build/%.f90: ../src/%.f95 Makefile
+	mkdir -p build
+	cp "$<" "$@"
+
+clean:
+	$(RM) cactuarf $(STAGED_SOURCES) build/*.mod build/*.smod build/*.o

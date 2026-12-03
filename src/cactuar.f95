@@ -1,10 +1,6 @@
 program cactuarF
 !$ use omp_lib, only: omp_get_num_threads
 use iso_fortran_env, only: int32, int64, real64
-use riemann, only: & 
-    solve, riemann_iterative, riemann_PVRS1, &
-    riemann_PVRS2, riemann_TRRS, riemann_TSRS, &
-    riemann_API
 
 use flux_functions, only: get_flux_from_sample
 use text_output, only: do_text_output
@@ -17,7 +13,7 @@ real(kind=real64) :: L = 1.0_real64   ! Length of domain
 real(kind=real64) :: x0 = 0.5_real64  ! Position of interface/membrane
 real(kind=real64) :: gamma = 1.4_real64 ! EoS parameter, ratio of specific heats
 real(kind=real64) :: dtmax = 0.1_real64
-integer(kind=int32) :: solver = 5
+integer(kind=int32) :: solver = 5   ! Retained for compatibility with old input decks
 real(kind=real64) :: CFL = 0.6_real64 ! CFL parameter (0 < CFL <= 1.0)
 character(len=40) :: input_file
 
@@ -67,8 +63,6 @@ real(kind=real64) :: rhoL, uL, PL       ! Left hand state
 real(kind=real64) :: rhoR, uR, PR       ! Right hand state
 real(kind=real64) :: t_end              ! End time
 
-procedure(riemann_API), pointer :: model
-
 namelist /input/ncells, L, x0, gamma, dtmax, solver, CFL
 
 write(*,'("         \ | /        ")')
@@ -116,26 +110,8 @@ else if (CFL > 0.7) then
     write(*,'("unstable solution.")')
 end if
 
-! Set Riemann solver
-select case(solver)
-    case(1)
-        write(*,'("Using iterative Riemann solver")')
-        model => riemann_iterative
-    case(2)
-        write(*,'("Using PVRS solver (first form)")')
-        model => riemann_PVRS1
-    case(3)
-        write(*,'("Using PVRS solver (second form)")')
-        model => riemann_PVRS2
-    case(4)
-        write(*,'("Using TSRS solver")')
-        model => riemann_TSRS
-    case(5)
-        write(*,'("Using TRRS solver")')
-        model => riemann_TRRS
-    case default
-        call abort("Invalid value for SOLVER")
-end select
+if (solver /= 5) write(*,'("Ignoring legacy solver setting ",i0,". Fluxes use TRRS.")') solver
+write(*,'("Using TRRS solver")')
 
 ! Allocate arrays from 0 to ncells+1 to allow for ghosts/boundaries
 allocate(x(0:ncells+1)); x = 0.0
@@ -165,17 +141,22 @@ dx = L/ncells
 write(*,'(/"Total number of cells = ",i6," => cell size = ",f13.9,"cm")') ncells, dx
 
 ! OpenMP distributes mesh blocks; DO CONCURRENT describes the independent
-! cell iterations within each block.
-!$omp parallel do schedule(static) private(last)
+! cell iterations within each block. Use separate PARALLEL and DO directives
+! because LFortran can drop the remaining code after a combined PARALLEL DO.
+!$omp parallel
+!$omp do schedule(static) private(last)
 do first = 1, ncells+1, block_size
     last = min(first + block_size - 1, ncells+1)
     do concurrent (i = first:last)
         x(i) = (i-0.5) * dx
     end do
 end do
+!$omp end do
+!$omp end parallel
 
 ! Set initial density and pressure fields
-!$omp parallel do schedule(static) private(last)
+!$omp parallel
+!$omp do schedule(static) private(last)
 do first = 1, ncells, block_size
     last = min(first + block_size - 1, ncells)
     do concurrent (i = first:last)
@@ -199,6 +180,8 @@ do first = 1, ncells, block_size
         end block
     end do
 end do
+!$omp end do
+!$omp end parallel
 
 ! Set boundary cells - transmissive
 print *, "LEFT BOUNDARY"
@@ -221,7 +204,8 @@ call system_clock(time1, clock_rate)
 do while (.true.)
     step = step + 1
     S = 0.0
-    !$omp parallel do schedule(static) private(last, wave_speed) reduction(max:S)
+    !$omp parallel
+    !$omp do schedule(static) private(last, wave_speed) reduction(max:S)
     do first = 1, ncells+1, block_size
         last = min(first + block_size - 1, ncells+1)
         do concurrent (i = first:last)
@@ -229,6 +213,8 @@ do while (.true.)
         end do
         S = max(S, maxval(wave_speed(1:last-first+1)))
     end do
+    !$omp end do
+    !$omp end parallel
 
     dt = min(dtmax, cfl*dx/S)
 
@@ -239,22 +225,26 @@ do while (.true.)
     write(*,'("Step: ",i6,", t:",es13.6,", dt:",es13.6)') step, t, dt
 
     ! Get fluxes - need to include right-hand boundary cell
-    !$omp parallel do schedule(static) private(last)
+    !$omp parallel
+    !$omp do schedule(static) private(last)
     do first = 1, ncells+1, block_size
         last = min(first + block_size - 1, ncells+1)
         do concurrent (i = first:last)
             call get_flux_from_sample( &
                 velocity(i-1), density(i-1), pressure(i-1), &
-                velocity(i), density(i), pressure(i), gamma, model, &
+                velocity(i), density(i), pressure(i), gamma, &
                 density_f(i), momentum_f(i), energy_f(i) &
             )
         end do
     end do
+    !$omp end do
+    !$omp end parallel
 
     dtdx = dt/dx
 
     ! Perform Godunov update
-    !$omp parallel do schedule(static) private(last)
+    !$omp parallel
+    !$omp do schedule(static) private(last)
     do first = 1, ncells, block_size
         last = min(first + block_size - 1, ncells)
         do concurrent (i = first:last)
@@ -268,6 +258,8 @@ do while (.true.)
             velocity(i) = momentum(i)/density(i)
         end do
     end do
+    !$omp end do
+    !$omp end parallel
 
     bad_cell = findloc(pressure(1:ncells) < 0.0, .true., dim=1)
     if (bad_cell /= 0) then

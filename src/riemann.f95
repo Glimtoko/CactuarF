@@ -23,7 +23,7 @@ pure subroutine solve( &
 real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
 real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
 real(kind=real64), intent(in) :: gamma   ! EoS parameter
-procedure(riemann_API), pointer, intent(in) :: model
+procedure(riemann_API) :: model
 
 ! Outputs
 real(kind=real64), intent(out) :: rho, P, u, E

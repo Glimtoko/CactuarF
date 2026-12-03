@@ -85,7 +85,8 @@ CMake enables OpenMP when the Fortran compiler supports it. Set
     x0 = 0.5,
     gamma = 1.4,
     dtmax = 0.1,
-    solver = 5,
     CFL = 0.6
 /
 ```
+
+Fluxes use the TRRS solver. Existing input decks may still include `solver`.

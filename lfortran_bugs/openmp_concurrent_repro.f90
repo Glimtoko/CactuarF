@@ -13,9 +13,9 @@ program openmp_concurrent_repro
     real :: dx, x(8)
 
     dx = 2.0
-    !$omp parallel
+    !$omp parallel firstprivate(dx)
     !$omp do private(last)
-    do first = 1, 8, 2
+    do first = 1, 7, 2
         last = first + 1
         do concurrent (i = first:last)
             ! The shared read of dx triggers the assertion during lowering.

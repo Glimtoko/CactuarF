@@ -63,6 +63,9 @@ real(kind=real64) :: rhoL, uL, PL       ! Left hand state
 real(kind=real64) :: rhoR, uR, PR       ! Right hand state
 real(kind=real64) :: t_end              ! End time
 
+integer :: cell_count
+real(kind=real64) :: gas_gamma, interface_position
+
 namelist /input/ncells, L, x0, gamma, dtmax, solver, CFL
 
 write(*,'("         \ | /        ")')
@@ -140,13 +143,18 @@ t_end = 0.25
 dx = L/ncells
 write(*,'(/"Total number of cells = ",i6," => cell size = ",f13.9,"cm")') ncells, dx
 
+! Copy namelist variables because OpenMP disallows them in FIRSTPRIVATE.
+cell_count = ncells
+gas_gamma = gamma
+interface_position = x0
+
 ! OpenMP distributes mesh blocks; DO CONCURRENT describes the independent
 ! cell iterations within each block. Use separate PARALLEL and DO directives
 ! because LFortran can drop the remaining code after a combined PARALLEL DO.
-!$omp parallel
+!$omp parallel firstprivate(cell_count, dx)
 !$omp do schedule(static) private(last)
-do first = 1, ncells+1, block_size
-    last = min(first + block_size - 1, ncells+1)
+do first = 1, cell_count+1, block_size
+    last = min(first + block_size - 1, cell_count+1)
     do concurrent (i = first:last)
         x(i) = (i-0.5) * dx
     end do
@@ -155,16 +163,16 @@ end do
 !$omp end parallel
 
 ! Set initial density and pressure fields
-!$omp parallel
+!$omp parallel firstprivate(cell_count, dx, interface_position, rhoL, uL, PL, rhoR, uR, PR, gas_gamma)
 !$omp do schedule(static) private(last)
-do first = 1, ncells, block_size
-    last = min(first + block_size - 1, ncells)
+do first = 1, cell_count, block_size
+    last = min(first + block_size - 1, cell_count)
     do concurrent (i = first:last)
         block
             real(kind=real64) :: xupper, ein
 
             xupper = x(i) + dx/2.0
-            if (xupper <= x0) then
+            if (xupper <= interface_position) then
                 density(i) = rhoL
                 momentum(i) = rhoL*uL
                 pressure(i) = PL
@@ -175,7 +183,7 @@ do first = 1, ncells, block_size
                 pressure(i) = PR
                 velocity(i) = uR
             end if
-            ein = pressure(i)/((gamma - 1.0)*density(i))
+            ein = pressure(i)/((gas_gamma - 1.0)*density(i))
             energy(i) = density(i)*(0.5*velocity(i)*velocity(i) + ein)
         end block
     end do
@@ -192,24 +200,24 @@ velocity(0) = velocity(1)
 energy(0) = energy(1)
 
 print *, "RIGHT BOUNDARY"
-density(ncells+1) = density(ncells)
-momentum(ncells+1) = momentum(ncells)
-pressure(ncells+1) = pressure(ncells)
-velocity(ncells+1) = velocity(ncells)
-energy(ncells+1) = energy(ncells)
+density(cell_count+1) = density(cell_count)
+momentum(cell_count+1) = momentum(cell_count)
+pressure(cell_count+1) = pressure(cell_count)
+velocity(cell_count+1) = velocity(cell_count)
+energy(cell_count+1) = energy(cell_count)
 
 t = 0.0
 step = 0
 call system_clock(time1, clock_rate)
-do while (.true.)
+do while (t < t_end)
     step = step + 1
     S = 0.0
-    !$omp parallel
+    !$omp parallel firstprivate(cell_count, gas_gamma)
     !$omp do schedule(static) private(last, wave_speed) reduction(max:S)
-    do first = 1, ncells+1, block_size
-        last = min(first + block_size - 1, ncells+1)
+    do first = 1, cell_count+1, block_size
+        last = min(first + block_size - 1, cell_count+1)
         do concurrent (i = first:last)
-            wave_speed(i-first+1) = sqrt((gamma*pressure(i))/density(i)) + velocity(i)
+            wave_speed(i-first+1) = sqrt((gas_gamma*pressure(i))/density(i)) + velocity(i)
         end do
         S = max(S, maxval(wave_speed(1:last-first+1)))
     end do
@@ -225,14 +233,14 @@ do while (.true.)
     write(*,'("Step: ",i6,", t:",es13.6,", dt:",es13.6)') step, t, dt
 
     ! Get fluxes - need to include right-hand boundary cell
-    !$omp parallel
+    !$omp parallel firstprivate(cell_count, gas_gamma)
     !$omp do schedule(static) private(last)
-    do first = 1, ncells+1, block_size
-        last = min(first + block_size - 1, ncells+1)
+    do first = 1, cell_count+1, block_size
+        last = min(first + block_size - 1, cell_count+1)
         do concurrent (i = first:last)
             call get_flux_from_sample( &
                 velocity(i-1), density(i-1), pressure(i-1), &
-                velocity(i), density(i), pressure(i), gamma, &
+                velocity(i), density(i), pressure(i), gas_gamma, &
                 density_f(i), momentum_f(i), energy_f(i) &
             )
         end do
@@ -243,10 +251,10 @@ do while (.true.)
     dtdx = dt/dx
 
     ! Perform Godunov update
-    !$omp parallel
+    !$omp parallel firstprivate(cell_count, dtdx, gas_gamma)
     !$omp do schedule(static) private(last)
-    do first = 1, ncells, block_size
-        last = min(first + block_size - 1, ncells)
+    do first = 1, cell_count, block_size
+        last = min(first + block_size - 1, cell_count)
         do concurrent (i = first:last)
             ! Conservative update
             density(i) = density(i) + dtdx*(density_f(i) - density_f(i+1))
@@ -254,14 +262,14 @@ do while (.true.)
             energy(i) = energy(i) + dtdx*(energy_f(i) - energy_f(i+1))
 
             ! Primitive update
-            pressure(i) = (gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
+            pressure(i) = (gas_gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
             velocity(i) = momentum(i)/density(i)
         end do
     end do
     !$omp end do
     !$omp end parallel
 
-    bad_cell = findloc(pressure(1:ncells) < 0.0, .true., dim=1)
+    bad_cell = findloc(pressure(1:cell_count) < 0.0, .true., dim=1)
     if (bad_cell /= 0) then
         write(*,'("Negative pressure in cell ",i5)') bad_cell
         write(*,'("Pressure = ",f7.3)') pressure(bad_cell)
@@ -281,6 +289,6 @@ call system_clock(time2)
 write(*,'("Completed ",i6, " steps in ",es13.6,"s")') step, real(time2 - time1, real64) / real(clock_rate, real64)
 
 ! Final output
-call do_text_output(x, density, pressure, velocity, energy)
+!call do_text_output(x, density, pressure, velocity, energy)
 
 end program cactuarF

@@ -9,8 +9,3 @@ set(MY_SRC   abort.f95
              text_output.f95
              CACHE INTERNAL "")
 add_executable(cactuarf "${MY_SRC}")
-
-find_package(OpenMP COMPONENTS Fortran)
-if(TARGET OpenMP::OpenMP_Fortran)
-    target_link_libraries(cactuarf PRIVATE OpenMP::OpenMP_Fortran)
-endif()

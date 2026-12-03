@@ -1,5 +1,5 @@
 module riemann_solvers
-use iso_fortran_env, only: int32, real64
+use iso_fortran_env, only: int32, real32
 use riemann_api_mod
 implicit none
 ! Since Fortran cannot elegantly return more than one value from a function, all
@@ -12,17 +12,17 @@ pure subroutine riemann_PVRS1( &
 )
 
 ! Inputs
-real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-real(kind=real64), intent(in) :: gamma   ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+real(kind=real32), intent(in) :: gamma   ! EoS parameter
 
 ! Outputs
-real(kind=real64), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
+real(kind=real32), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
 logical, intent(out) :: exact
 
 ! Local
-real(kind=real64) :: aL, aR             ! Sound speeds
-real(kind=real64) :: rho_bar, a_bar     ! Average density and sound speed
+real(kind=real32) :: aL, aR             ! Sound speeds
+real(kind=real32) :: rho_bar, a_bar     ! Average density and sound speed
 
 exact = .false.
 
@@ -47,19 +47,19 @@ pure subroutine riemann_PVRS2( &
 )
 
 ! Inputs
-real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-real(kind=real64), intent(in) :: gamma   ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+real(kind=real32), intent(in) :: gamma   ! EoS parameter
 
 ! Outputs
-real(kind=real64), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
+real(kind=real32), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
 logical, intent(out) :: exact
 
 ! Local
-real(kind=real64) :: aL, aR             ! Sound speeds
-real(kind=real64) :: CL, CR             ! Sound speed * density
-real(kind=real64) :: rho_bar, a_bar     ! Average density and sound speed
-real(kind=real64) :: f                  ! Common factor in equations
+real(kind=real32) :: aL, aR             ! Sound speeds
+real(kind=real32) :: CL, CR             ! Sound speed * density
+real(kind=real32) :: rho_bar, a_bar     ! Average density and sound speed
+real(kind=real32) :: f                  ! Common factor in equations
 
 exact = .false.
 
@@ -85,19 +85,19 @@ pure subroutine riemann_TRRS( &
 )
 
 ! Inputs
-real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-real(kind=real64), intent(in) :: gamma   ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+real(kind=real32), intent(in) :: gamma   ! EoS parameter
 
 ! Outputs
-real(kind=real64), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
+real(kind=real32), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
 logical, intent(out) :: exact
 
 ! Local
-real(kind=real64) :: aL, aR             ! Sound speeds
-real(kind=real64) :: rho_bar, a_bar     ! Average density and sound speed
-real(kind=real64) :: PLR                ! Pressure ratio in cell
-real(kind=real64) :: z                  ! Common power in equations
+real(kind=real32) :: aL, aR             ! Sound speeds
+real(kind=real32) :: rho_bar, a_bar     ! Average density and sound speed
+real(kind=real32) :: PLR                ! Pressure ratio in cell
+real(kind=real32) :: z                  ! Common power in equations
 
 exact = .false.
 
@@ -127,20 +127,20 @@ pure subroutine riemann_TSRS( &
 )
 
 ! Inputs
-real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-real(kind=real64), intent(in) :: gamma   ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+real(kind=real32), intent(in) :: gamma   ! EoS parameter
 
 ! Outputs
-real(kind=real64), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
+real(kind=real32), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
 logical, intent(out) :: exact
 
 ! Local
-real(kind=real64) :: aaL, aaR               ! Sound speeds
-real(kind=real64) :: f                      ! Common factor in equations
-real(kind=real64) :: AL, AR, BL, BR, gL, gR ! Terms in equation
-real(kind=real64) :: rho_bar, a_bar         ! Average density and sound speed
-real(kind=real64) :: Pguess                 ! Initial pressure guess from PVRS
+real(kind=real32) :: aaL, aaR               ! Sound speeds
+real(kind=real32) :: f                      ! Common factor in equations
+real(kind=real32) :: AL, AR, BL, BR, gL, gR ! Terms in equation
+real(kind=real32) :: rho_bar, a_bar         ! Average density and sound speed
+real(kind=real32) :: Pguess                 ! Initial pressure guess from PVRS
 
 exact = .false.
 
@@ -158,7 +158,7 @@ rho_bar = 0.5*(rhoL + rhoR)
 a_bar = 0.5*(aaL + aaR)
 
 Pguess = 0.5*(PL + PR) + 0.5*(uL - uR)*(rho_bar*a_bar)
-Pguess = max(Pguess, 0.0_real64)
+Pguess = max(Pguess, 0.0_real32)
 
 gL = sqrt(AL/(Pguess + BL))
 gR = sqrt(AR/(Pguess + BR))

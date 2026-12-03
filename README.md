@@ -70,11 +70,13 @@ $$\mathbf{U}(Rb) = \mathbf{U}(R)$$
 These boundary cells are used to determine the left-hand and right-hand fluxes on cells L and R respectively.
 
 # 2. The CactuarF code
-## Threading
+## Concurrent loops
 
-CMake enables OpenMP when the Fortran compiler supports it. Set
-`OMP_NUM_THREADS` to choose the thread count, for example
-`OMP_NUM_THREADS=4 ./build/src/cactuarf example/example.in`.
+The solver uses standard `DO CONCURRENT` locality clauses and a Fortran 2023
+`REDUCE` clause for the maximum wave speed. A compiler can execute these loops
+sequentially or in parallel. Use a compiler that supports these clauses, such as
+GNU Fortran 16, or build with the local LFortran Makefile using
+`make -C lf_makefile`.
 
 ## Input Deck Format
 

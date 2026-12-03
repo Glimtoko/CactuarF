@@ -34,6 +34,7 @@ cactuarf
 
 # Other stuff
 *.dat
+output.f???.csv
 *.log
 
 # Build location

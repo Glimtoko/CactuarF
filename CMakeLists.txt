@@ -5,9 +5,10 @@ project(cactuarf VERSION 1.0
         LANGUAGES Fortran)
 enable_language(Fortran)
 
-# Set Fortran Standard
-set(FVERSION "-std=f2018")
-set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} ${FVERSION}")
+# The DO CONCURRENT reduction requires Fortran 2023.
+if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+    set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -std=f2023")
+endif()
 
 find_package(PFUNIT CONFIG)
 

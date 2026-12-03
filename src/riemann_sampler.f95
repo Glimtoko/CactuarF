@@ -1,22 +1,22 @@
 module riemann_sampler
-use iso_fortran_env, only: int32, real64
+use iso_fortran_env, only: int32, real32
 implicit none (type, external)
 public :: sample
 private
 
 contains
 
-pure real(kind=real64) function SL_shock(P, PL, rhoL, uL, gamma)
+pure real(kind=real32) function SL_shock(P, PL, rhoL, uL, gamma)
 ! Calculates wave speed of a left-travelling shock. Here the notation "k"
 ! can stand for either L (left) or R (right).
 
 ! Input
-real(kind=real64), intent(in) :: P              ! Pressure in star region
-real(kind=real64), intent(in) :: PL, rhoL, uL   ! State on boundary
-real(kind=real64), intent(in) :: gamma          ! EoS parameter
+real(kind=real32), intent(in) :: P              ! Pressure in star region
+real(kind=real32), intent(in) :: PL, rhoL, uL   ! State on boundary
+real(kind=real32), intent(in) :: gamma          ! EoS parameter
 
 ! Local data
-real(kind=real64) :: aL     ! Sound speed
+real(kind=real32) :: aL     ! Sound speed
 
 aL = sqrt((gamma*PL)/rhoL)
 
@@ -27,16 +27,16 @@ end function SL_shock
 
 
 
-pure real(kind=real64) function SR_shock(P, PR, rhoR, uR, gamma)
+pure real(kind=real32) function SR_shock(P, PR, rhoR, uR, gamma)
 ! Calculates wave speed of a right-travelling shock.
 
 ! Input
-real(kind=real64), intent(in) :: P              ! Pressure in star region
-real(kind=real64), intent(in) :: PR, rhoR, uR   ! State on right boundary
-real(kind=real64), intent(in) :: gamma          ! EoS parameter
+real(kind=real32), intent(in) :: P              ! Pressure in star region
+real(kind=real32), intent(in) :: PR, rhoR, uR   ! State on right boundary
+real(kind=real32), intent(in) :: gamma          ! EoS parameter
 
 ! Local data
-real(kind=real64) :: aR     ! Sound speed
+real(kind=real32) :: aR     ! Sound speed
 
 aR = sqrt((gamma*PR)/rhoR)
 
@@ -47,17 +47,17 @@ end function SR_shock
 
 
 
-pure real(kind=real64) function rhostar_shock(P, Pk, rhok, gamma)
+pure real(kind=real32) function rhostar_shock(P, Pk, rhok, gamma)
 ! Returns density inside the star region for a shock. Here the notation "k"
 ! can stand for either L (left) or R (right).
 
 ! Input
-real(kind=real64), intent(in) :: P          ! Pressure in star region
-real(kind=real64), intent(in) :: Pk, rhok   ! State on boundary
-real(kind=real64), intent(in) :: gamma      ! EoS parameter
+real(kind=real32), intent(in) :: P          ! Pressure in star region
+real(kind=real32), intent(in) :: Pk, rhok   ! State on boundary
+real(kind=real32), intent(in) :: gamma      ! EoS parameter
 
 ! Local data
-real(kind=real64) :: f  ! Gamma ratio
+real(kind=real32) :: f  ! Gamma ratio
 
 f = (gamma - 1.0)/(gamma + 1.0)
 
@@ -67,14 +67,14 @@ end function rhostar_shock
 
 
 
-pure real(kind=real64) function rhostar_rarefaction(P, Pk, rhok, gamma)
+pure real(kind=real32) function rhostar_rarefaction(P, Pk, rhok, gamma)
 ! Returns density inside the star region for a rarefaction. Here the notation
 ! "k" can stand for either L (left) or R (right).
 
 ! Input
-real(kind=real64), intent(in) :: P          ! Pressure in star region
-real(kind=real64), intent(in) :: Pk, rhok   ! State on boundary
-real(kind=real64), intent(in) :: gamma      ! EoS parameter
+real(kind=real32), intent(in) :: P          ! Pressure in star region
+real(kind=real32), intent(in) :: Pk, rhok   ! State on boundary
+real(kind=real32), intent(in) :: gamma      ! EoS parameter
 
 rhostar_rarefaction = rhok * (P/Pk)**(1.0/gamma)
 
@@ -86,17 +86,17 @@ pure subroutine rhoLfan_rarefaction(P, PL, rhoL, uL, gamma, S, rho_out, P_out, u
 ! Returns the state inside the fan region for a left rarefaction.
 
 ! Input
-real(kind=real64), intent(in) :: P              ! Pressure in star region
-real(kind=real64), intent(in) :: PL, rhoL, uL   ! State on boundary
-real(kind=real64), intent(in) :: gamma          ! EoS parameter
-real(kind=real64), intent(in) :: S              ! Sample point. Usually 0
+real(kind=real32), intent(in) :: P              ! Pressure in star region
+real(kind=real32), intent(in) :: PL, rhoL, uL   ! State on boundary
+real(kind=real32), intent(in) :: gamma          ! EoS parameter
+real(kind=real32), intent(in) :: S              ! Sample point. Usually 0
 
 ! Outputs
-real(kind=real64), intent(out) :: rho_out, P_out, u_out  ! Calculated state
+real(kind=real32), intent(out) :: rho_out, P_out, u_out  ! Calculated state
 
 ! Local data
-real(kind=real64) :: aL     ! Sound speed
-real(kind=real64) :: f      ! Power used in equations
+real(kind=real32) :: aL     ! Sound speed
+real(kind=real32) :: f      ! Power used in equations
 
 aL = sqrt((gamma*PL)/rhoL)
 f = (2*gamma)/(gamma - 1.0)
@@ -117,17 +117,17 @@ pure subroutine rhoRfan_rarefaction(P, PR, rhoR, uR, gamma, S, rho_out, P_out, u
 ! Returns the state inside the fan region for a right rarefaction.
 
 ! Input
-real(kind=real64), intent(in) :: P              ! Pressure in star region
-real(kind=real64), intent(in) :: PR, rhoR, uR   ! State on boundary
-real(kind=real64), intent(in) :: gamma          ! EoS parameter
-real(kind=real64), intent(in) :: S              ! Sample point. Usually 0
+real(kind=real32), intent(in) :: P              ! Pressure in star region
+real(kind=real32), intent(in) :: PR, rhoR, uR   ! State on boundary
+real(kind=real32), intent(in) :: gamma          ! EoS parameter
+real(kind=real32), intent(in) :: S              ! Sample point. Usually 0
 
 ! Outputs
-real(kind=real64), intent(out) :: rho_out, P_out, u_out  ! Calculated state
+real(kind=real32), intent(out) :: rho_out, P_out, u_out  ! Calculated state
 
 ! Local data
-real(kind=real64) :: aR     ! Sound speed
-real(kind=real64) :: f      ! Power used in equations
+real(kind=real32) :: aR     ! Sound speed
+real(kind=real32) :: f      ! Power used in equations
 
 aR = sqrt((gamma*PR)/rhoR)
 f = 2*gamma/(gamma - 1.0)
@@ -153,28 +153,28 @@ pure subroutine sample( &
 )
 
 ! Inputs
-real(kind=real64), intent(in) :: Pstar, ustar        ! Conditions in star region
+real(kind=real32), intent(in) :: Pstar, ustar        ! Conditions in star region
                                                      ! from Riemann solve
-real(kind=real64), intent(in) ::  rhoLstar, rhoRstar ! Conditions in star region
+real(kind=real32), intent(in) ::  rhoLstar, rhoRstar ! Conditions in star region
                                                      ! from approx Riemann
-real(kind=real64), intent(in) :: uL, rhoL, PL        ! Left-hand boundary state
-real(kind=real64), intent(in) :: uR, rhoR, PR        ! Right-hand boundary state
-real(kind=real64), intent(in) :: gamma               ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL        ! Left-hand boundary state
+real(kind=real32), intent(in) :: uR, rhoR, PR        ! Right-hand boundary state
+real(kind=real32), intent(in) :: gamma               ! EoS parameter
 logical, intent(in) :: exact               ! Was solver exact?
 
 ! Outputs
-real(kind=real64), intent(out) :: rho_out, P_out, u_out ! State at sample point
+real(kind=real32), intent(out) :: rho_out, P_out, u_out ! State at sample point
 
 ! Local data
-real(kind=real64) :: Sk     ! Shock speed
-real(kind=real64) :: ak     ! Sound speed on boundary
-real(kind=real64) :: astar  ! Sound speed in star region
-real(kind=real64) :: SHk    ! Speed of wave head
-real(kind=real64) :: STk    ! Speed of wave tail
+real(kind=real32) :: Sk     ! Shock speed
+real(kind=real32) :: ak     ! Sound speed on boundary
+real(kind=real32) :: astar  ! Sound speed in star region
+real(kind=real32) :: SHk    ! Speed of wave head
+real(kind=real32) :: STk    ! Speed of wave tail
 
 ! Note that the sample position, S (=x/t) is always 0.0 for a Godunov solve, and
 ! so is stored as a parameter
-real(kind=real64), parameter :: S = 0.0
+real(kind=real32), parameter :: S = 0.0
 
 ! Which side of the solution are we on?
 if (S < ustar) then

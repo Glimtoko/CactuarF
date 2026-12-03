@@ -1,7 +1,7 @@
 module riemann
 ! "Top-level" module containing routine to call and sample a Riemann solver's
 ! solution
-use iso_fortran_env, only: int32, real64
+use iso_fortran_env, only: int32, real32
 use riemann_api_mod
 use riemann_solvers
 use riemann_exact
@@ -20,20 +20,20 @@ pure subroutine solve( &
 ! solver (model).
 
 ! Inputs
-real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-real(kind=real64), intent(in) :: gamma   ! EoS parameter
+real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+real(kind=real32), intent(in) :: gamma   ! EoS parameter
 procedure(riemann_API) :: model
 
 ! Outputs
-real(kind=real64), intent(out) :: rho, P, u, E
+real(kind=real32), intent(out) :: rho, P, u, E
 
 ! Local data
-real(kind=real64) :: Pstar, ustar       ! Output from Riemann solver
-real(kind=real64) :: rhoLstar, rhoRstar ! Output from approximate Rieman solver
+real(kind=real32) :: Pstar, ustar       ! Output from Riemann solver
+real(kind=real32) :: rhoLstar, rhoRstar ! Output from approximate Rieman solver
 logical :: exact                        ! Is the Riemann solver exact?
 
-real(kind=real64) :: ein                ! Internal energy for E calculation
+real(kind=real32) :: ein                ! Internal energy for E calculation
 
 ! Get P, u and maybe rho from Riemann solver
 call model(uL, rhoL, PL, uR, rhoR, PR, gamma, Pstar, ustar, rhoLstar, rhoRstar, exact)

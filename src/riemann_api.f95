@@ -1,7 +1,7 @@
 module riemann_api_mod
 ! "Top-level" module containing routine to call and sample a Riemann solver's
 ! solution
-use iso_fortran_env, only: int32, real64
+use iso_fortran_env, only: int32, real32
 implicit none (type, external)
 private
 public :: riemann_API
@@ -12,15 +12,15 @@ interface
         uL, rhoL, PL, uR, rhoR, PR, gamma, &
         Pstar, ustar, rhoLstar, rhoRstar, exact &
     )
-    use iso_fortran_env, only: real64
+    use iso_fortran_env, only: real32
     implicit none (type, external)
     ! Inputs
-    real(kind=real64), intent(in) :: uL, rhoL, PL   ! Left-hand state
-    real(kind=real64), intent(in) :: uR, rhoR, PR   ! Right-hand state
-    real(kind=real64), intent(in) :: gamma   ! EoS parameter
+    real(kind=real32), intent(in) :: uL, rhoL, PL   ! Left-hand state
+    real(kind=real32), intent(in) :: uR, rhoR, PR   ! Right-hand state
+    real(kind=real32), intent(in) :: gamma   ! EoS parameter
 
     ! Outputs
-    real(kind=real64), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
+    real(kind=real32), intent(out) :: Pstar, ustar, rhoLstar, rhoRstar
     logical, intent(out) :: exact
     end subroutine riemann_API
 end interface

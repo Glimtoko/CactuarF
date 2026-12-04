@@ -17,6 +17,12 @@ Each mean absolute error must be at or below the corresponding mean absolute
 error computed from the reference CSV. Use the CSV values for the check.
 The values below are rounded for display.
 
+The `example/sod-two-materials.in` deck provides the same benchmark with
+two material labels and identical gammas. The same analytic solution
+applies to this deck. With unequal gammas, use a reference for that material
+pair and expect the numerically mixed interface cells to have larger local
+errors.
+
 | Quantity | Reference mean absolute error |
 | --- | ---: |
 | Density | 0.00190522243018 |

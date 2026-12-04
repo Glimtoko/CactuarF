@@ -149,7 +149,7 @@ pure subroutine sample( &
     uL, rhoL, PL, &
     uR, rhoR, PR, &
     gamma, exact, &
-    rho_out, P_out, u_out &
+    rho_out, P_out, u_out, gamma_right &
 )
 
 ! Inputs
@@ -159,7 +159,8 @@ real(kind=real32), intent(in) ::  rhoLstar, rhoRstar ! Conditions in star region
                                                      ! from approx Riemann
 real(kind=real32), intent(in) :: uL, rhoL, PL        ! Left-hand boundary state
 real(kind=real32), intent(in) :: uR, rhoR, PR        ! Right-hand boundary state
-real(kind=real32), intent(in) :: gamma               ! EoS parameter
+real(kind=real32), intent(in) :: gamma               ! Left EoS parameter
+real(kind=real32), intent(in), optional :: gamma_right
 logical, intent(in) :: exact               ! Was solver exact?
 
 ! Outputs
@@ -171,6 +172,7 @@ real(kind=real32) :: ak     ! Sound speed on boundary
 real(kind=real32) :: astar  ! Sound speed in star region
 real(kind=real32) :: SHk    ! Speed of wave head
 real(kind=real32) :: STk    ! Speed of wave tail
+real(kind=real32) :: gammaR
 
 ! Note that the sample position, S (=x/t) is always 0.0 for a Godunov solve, and
 ! so is stored as a parameter
@@ -237,9 +239,11 @@ if (S < ustar) then
 
 else
     ! Right side of solution
+    gammaR = gamma
+    if (present(gamma_right)) gammaR = gamma_right
     if (Pstar > PR) then
         ! Shock
-        Sk = SR_shock(Pstar, PR, rhoR, uR, gamma)
+        Sk = SR_shock(Pstar, PR, rhoR, uR, gammaR)
         if (S > Sk) then
             ! Outside star region, return boundary state
             rho_out = rhoR
@@ -248,7 +252,7 @@ else
         else
             ! Inside star region
             if (exact) then
-                rho_out = rhostar_shock(Pstar, PR, rhoR, gamma)
+                rho_out = rhostar_shock(Pstar, PR, rhoR, gammaR)
                 P_out = Pstar
                 u_out = ustar
             else
@@ -259,8 +263,8 @@ else
         end if
     else
         ! Rarefaction
-        ak = sqrt((gamma*PR)/rhoR)
-        astar = ak*(Pstar/PR)**((gamma - 1.0)/(2.0*gamma))
+        ak = sqrt((gammaR*PR)/rhoR)
+        astar = ak*(Pstar/PR)**((gammaR - 1.0)/(2.0*gammaR))
 
         SHk = uR + ak
         STk = ustar + astar
@@ -273,13 +277,13 @@ else
         elseif (S >= STk) then
             ! Inside fan region
             call rhoRfan_rarefaction( &
-                Pstar, PR, rhoR, uR, gamma, S, &
+                Pstar, PR, rhoR, uR, gammaR, S, &
                 rho_out, P_out, u_out &
             )
         else
             ! Inside star region
             if (exact) then
-                rho_out = rhostar_rarefaction(Pstar, PR, rhoR, gamma)
+                rho_out = rhostar_rarefaction(Pstar, PR, rhoR, gammaR)
                 P_out = Pstar
                 u_out = ustar
             else

@@ -1,0 +1,5 @@
+&input
+    ncells = 3000,
+    gamma = 1.4,
+    gamma_right = 1.4
+/

@@ -135,17 +135,47 @@ uses a Fortran 2023 `REDUCE(MAX:S)` clause.
 
 | Source | Role |
 | --- | --- |
-| [`flux.f95`](src/flux.f95) | Calls `solve` with `riemann_TRRS` directly and evaluates the three Euler flux components from the sampled state. |
+| [`flux.f95`](src/flux.f95) | Selects the equal-gamma or two-gamma Riemann solve and evaluates the three Euler flux components from the sampled state. |
 | [`riemann.f95`](src/riemann.f95), [`riemann_api.f95`](src/riemann_api.f95) | Define the solver wrapper and its pure procedure interface. The wrapper computes the star state, samples the interface, and reconstructs total energy. |
-| [`riemann_solvers.f95`](src/riemann_solvers.f95) | Implements TRRS, two primitive-variable approximations (PVRS), and a two-shock approximation (TSRS). The executable uses TRRS for all fluxes. |
+| [`riemann_solvers.f95`](src/riemann_solvers.f95) | Implements TRRS, two primitive-variable approximations (PVRS), and a two-shock approximation (TSRS). The executable uses TRRS at equal-gamma faces. |
 | [`riemann_sampler.f95`](src/riemann_sampler.f95) | Computes wave speeds and fan states, selects the interface state, and computes star densities when the solver requests exact sampling. |
 | [`riemann_exact.f95`](src/riemann_exact.f95) | Contains an iterative solver intended to find the root of $f_L(p)+f_R(p)+u_R-u_L=0$ using Newton iteration with shock or rarefaction relations on each side. |
 | [`text_output.f95`](src/text_output.f95) | Writes `output.f001.csv` with one row per physical cell and columns for index, position, density, pressure, velocity, and specific internal energy. |
 
+## Two-material cells
+
+The optional `gamma_right` input assigns a separate ideal gas to the right
+of the initial diaphragm. Each cell tracks the right material's volume
+fraction $\alpha$. A diaphragm that cuts a cell initializes its fraction
+from the geometry and its density and energy from volume-weighted averages
+of the initial states. The mixture uses a single velocity and pressure. Its
+effective ratio of specific heats follows by adding the internal energy
+densities of the phases at common pressure.
+
+$$
+\frac{1}{\gamma_{\mathrm{mix}}-1}
+=\frac{1-\alpha}{\gamma_L-1}+\frac{\alpha}{\gamma_R-1}.
+$$
+
+The total density, momentum, and energy still use the conservative update.
+The volume fraction satisfies $\partial_t\alpha + u\,\partial_x\alpha=0$.
+The driver advances it with first-order upwind advection using the sampled
+face velocity and bounds it to $[0,1]$. This spreads the material interface
+over cells and can increase the local error near it. The model tracks
+composition by volume and evolves the total fluid mass.
+
+The face solver uses TRRS if the two effective gammas match. At a face
+between unequal gammas, it finds the common star pressure by bisecting the
+sum of the two pressure wave curves, with each side using its own effective
+gamma. The sampler uses the gamma of the side it selects to recover the
+state and total energy. For unequal material gammas the CFL estimate uses
+the local effective gamma and the absolute velocity. The original
+single-material and equal-gamma runs retain the original time-step rule.
+
 ## Details that affect the current results
 
 - A CFL estimate based on the Euler characteristic speeds $u-a$, $u$,
-  and $u+a$ uses $\max_i(|u_i|+a_i)$. The driver reduces
+  and $u+a$ uses $\max_i(|u_i|+a_i)$. For a single gamma the driver reduces
   $S=\max(0,\max_{i=1}^{N+1}(u_i+a_i))$ and takes
   $\Delta t=\min(\texttt{dtmax},\mathrm{CFL}\,\Delta x/S)$. The signed
   velocity can underestimate the fastest characteristic for negative flow.

@@ -91,7 +91,23 @@ GNU Fortran 16, or build with the local LFortran Makefile using
 /
 ```
 
-Fluxes use the TRRS solver. Existing input decks may still include `solver`.
+Fluxes at equal-gamma faces use the TRRS solver. Existing input decks may
+still include `solver`.
+
+## Two-material Sod problem
+
+Set `gamma_right` in the input deck to enable a second ideal-gas material.
+`gamma` applies to the material initially left of `x0`, and `gamma_right`
+applies to the material initially right of it. Both must exceed one. Omitting
+`gamma_right` or setting it to zero selects the original single-material run.
+The two-material CSV includes `right_volume_fraction` so that cells with
+values strictly between zero and one can be identified as mixed cells.
+
+Run `./build/src/cactuarf example/sod-two-materials.in` from the repository
+root to test two materials with identical gammas on 3,000 cells. Then use
+`python3 sod/compare.py output.f001.csv` to compare against the reference.
+See the [numerical model](cacuar.md#two-material-cells) for the mixture
+equation of state and interface treatment.
 
 ## Sod regression check
 

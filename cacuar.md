@@ -113,7 +113,7 @@ from the first command-line argument, then allocates single-precision
 arrays for cell quantities and face fluxes. The input controls `ncells`,
 `L`, `x0` (membrane position), `gamma`, `dtmax` (per-step cap), and
 `CFL`. The legacy `solver` field remains accepted. The default values are
-30,000 cells, $L=1$, $x_0=0.5$, $\gamma=1.4$, `dtmax = 0.1`, and
+3,000 cells, $L=1$, $x_0=0.5$, $\gamma=1.4$, `dtmax = 0.1`, and
 `CFL = 0.6`. The initial primitive states are $(1,0,1)$ on the left and
 $(0.125,0,0.1)$ on the right. A cell gets the left state when its right
 edge is at or to the left of `x0`. An unaligned membrane is therefore

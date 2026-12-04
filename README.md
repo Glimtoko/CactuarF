@@ -82,7 +82,7 @@ GNU Fortran 16, or build with the local LFortran Makefile using
 
 ```
 &input
-    ncells = 30000,
+    ncells = 3000,
     L = 1.0,
     x0 = 0.5,
     gamma = 1.4,
@@ -92,3 +92,10 @@ GNU Fortran 16, or build with the local LFortran Makefile using
 ```
 
 Fluxes use the TRRS solver. Existing input decks may still include `solver`.
+
+## Sod regression check
+
+Validate every future code modification against the
+[3,000-cell Sod reference](reference/sod-3000/README.md). Each of density,
+pressure, and total energy density must have the same or lower mean absolute
+error as the reference run.

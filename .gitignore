@@ -40,3 +40,10 @@ output.f???.csv
 # Build location
 build
 new_build
+
+lf_makefile/*.csv
+lf_makefile/*.png
+
+sod/__pycache__/
+
+.DS_Store

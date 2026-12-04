@@ -7,7 +7,7 @@ use abort_mod, only: abort
 
 implicit none (type, external)
 
-integer(kind=int32) :: ncells = 30000 ! Number of cells in problem
+integer(kind=int32) :: ncells = 3000  ! Number of cells in problem
 real(kind=real32) :: L = 1.0_real32   ! Length of domain
 real(kind=real32) :: x0 = 0.5_real32  ! Position of interface/membrane
 real(kind=real32) :: gamma = 1.4_real32 ! EoS parameter, ratio of specific heats

@@ -12,8 +12,7 @@ a right-going shock.
 Mass, momentum, and total energy obey
 
 $$
-\frac{\partial \mathbf U}{\partial t}
-+ \frac{\partial \mathbf F(\mathbf U)}{\partial x}=0,
+\frac{\partial \mathbf U}{\partial t} + \frac{\partial \mathbf F(\mathbf U)}{\partial x}=0,
 \qquad
 \mathbf U=\begin{bmatrix}\rho\\\rho u\\E\end{bmatrix},
 \qquad
@@ -87,12 +86,12 @@ It then inverts each side's rarefaction relation and averages the two
 pressure evaluations in floating-point arithmetic.
 
 $$
-p_*=\tfrac12\left[
-p_L\left(1+\frac{\gamma-1}{2a_L}(u_L-u_*)\right)^{1/z}
-+p_R\left(1+\frac{\gamma-1}{2a_R}(u_*-u_R)\right)^{1/z}
+p_{\ast}=\tfrac12\left[
+p_{L}\left(1+\frac{\gamma-1}{2a_{L}}(u_{L}-u_{\ast})\right)^{1/z}+
+p_{R}\left(1+\frac{\gamma-1}{2a_{R}}(u_{\ast}-u_{R})\right)^{1/z}
 \right],
 \qquad
-\rho_{*k}=\rho_k(p_*/p_k)^{1/\gamma}.
+\rho_{\ast k}=\rho_{k}(p_{\ast}/p_{k})^{1/\gamma}.
 $$
 
 The sampling routine first selects the left side when $\xi<u_*$ and the

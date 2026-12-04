@@ -240,7 +240,7 @@ else
     if (Pstar > PR) then
         ! Shock
         Sk = SR_shock(Pstar, PR, rhoR, uR, gamma)
-        if (S < Sk) then
+        if (S > Sk) then
             ! Outside star region, return boundary state
             rho_out = rhoR
             P_out = PR

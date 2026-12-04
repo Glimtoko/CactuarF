@@ -208,8 +208,8 @@ do j = 1, 1000000
         energy(i) = energy(i) + dtdx*(energy_f(i) - energy_f(i+1))
 
         ! Primitive update
-        pressure(i) = (gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
         velocity(i) = momentum(i)/density(i)
+        pressure(i) = (gamma - 1.0)*(energy(i) - 0.5*density(i)*velocity(i)*velocity(i))
     end do
 
     bad_cell = findloc(pressure(1:ncells) < 0.0, .true., dim=1)

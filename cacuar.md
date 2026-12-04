@@ -127,7 +127,9 @@ between flux entries `i` and `i+1`.
 
 Each step computes a time step, evaluates every face flux from the old
 primitive arrays, updates the conserved arrays and primitive variables,
-and checks for negative pressure. Independent cell and face operations
+and checks for negative pressure. The primitive update computes velocity
+from the new momentum and density before recovering pressure from the
+updated total energy. Independent cell and face operations
 use `DO CONCURRENT` with explicit locality, and the wave-speed estimate
 uses a Fortran 2023 `REDUCE(MAX:S)` clause.
 
@@ -147,15 +149,6 @@ uses a Fortran 2023 `REDUCE(MAX:S)` clause.
   $S=\max(0,\max_{i=1}^{N+1}(u_i+a_i))$ and takes
   $\Delta t=\min(\texttt{dtmax},\mathrm{CFL}\,\Delta x/S)$. The signed
   velocity can underestimate the fastest characteristic for negative flow.
-- The primitive update computes pressure from the new density and energy
-  using the velocity still stored from the previous step. It then assigns
-  the new velocity from momentum and density. As a result, the stored
-  pressure can differ from the pressure implied by the updated conserved
-  state.
-- The right-shock branch returns the initial right state when $\xi<S_R$
-  and the star state otherwise. The physical ordering places the initial
-  right state ahead of the shock, at $\xi>S_R$. This affects which state
-  contributes to the numerical flux when the sampler takes that branch.
 - The loop checks `t > 0.25` after updating the cells and before adding
   the current step to `t`. The step size is independent of the remaining
   time, so the output can include an additional update beyond the first
